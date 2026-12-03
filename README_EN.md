@@ -1,6 +1,6 @@
 # University Major Selector · Gaokao Decision Tool
 
-> A browser-based tool for Chinese high school students — supports any province's data · plug in any AI model
+> A browser-based tool for Chinese high school students — works with province-level data and has an optional AI advisor
 
 **[中文说明 →](README.md)**
 
@@ -8,7 +8,9 @@
 
 ---
 
-Built on Ministry of Education public data (**2,756 universities · 860 undergraduate majors**), this tool helps students and parents make informed university and major choices. Pure static HTML — no backend, no registration, deployable to any static host. **Nationwide**: no province's candidate/admission data is bundled; admission data is uploaded by the user and parsed locally in the browser, never sent to this project's server. (Note: styles are precompiled into `tailwind.css` (Tailwind CLI 3.x; after changing class names run `scripts/build-css.sh` and commit the result). The page still loads Google Fonts from a CDN and falls back to system fonts when it is unreachable; self-host the fonts for full offline use.)
+Built on Ministry of Education public data (**2,756 universities · 860 undergraduate majors**), this static tool helps students and parents compare universities and majors without an account. The recommendation mode reads the files you select in your browser. It does not send them to a server. Mode 4 is optional and connects directly to the API endpoint you configure.
+
+Styles are precompiled into `tailwind.css` (Tailwind CLI 3.x). After changing class names, run `scripts/build-css.sh` to regenerate the file. The page tries to load Google Fonts and falls back to system fonts when it cannot reach them.
 
 ---
 
@@ -19,27 +21,24 @@ Built on Ministry of Education public data (**2,756 universities · 860 undergra
 | **01 Region → School → Major** | Filter universities by province/city/tier/type; view majors offered |
 | **02 Major → School** | Pick a major, find all universities offering it nationwide |
 | **03 Score-Based Recommendation** | Upload your province's admission data; get reach/match/safety recommendations (count adapts to your province's parallel-choice quota) |
-| **04 AI University Advisor** | Connect any OpenAI-compatible AI (ChatGPT or major Chinese providers); system prompt is fixed by expert advisors |
+| **04 AI University Advisor** | Configure an OpenAI-compatible endpoint that allows cross-origin requests from the site |
 | **05 Provincial Rules** | Quick reference of all 31 provinces' exam modes (3+3 / 3+1+2 / traditional), voluntary modes, parallel-choice counts, and batches |
 
 ---
 
 ## Quick Start
 
+Open the [GitHub Pages demo](https://shengdabai.github.io/College-Major-Selector/). The interface is in Chinese. Select “03 录取数据 · 分数 · 推荐” (admission data and score recommendations), then click “一键载入示例数据体验” (load demo data). The app fills in 600 and shows recommendations using a [synthetic dataset](data/demo-admission-2025.json), not real admission scores. No upload, account, or AI key is required.
+
+To try the same steps locally:
+
 ```bash
-git clone https://github.com/shengdabai/college-major-selector.git
-cd college-major-selector
-
-# Start a local server (pick one)
-python3 -m http.server 8000
-# or
-npx serve .
-
-# Open in browser
-open http://localhost:8000
+git clone https://github.com/shengdabai/College-Major-Selector.git
+cd College-Major-Selector
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-> You must use a local server — opening `index.html` directly will fail due to browser `fetch` restrictions.
+Open <http://127.0.0.1:8000/> in your browser. Stop the local server with Ctrl+C when done. Opening `index.html` directly may prevent the browser from fetching the bundled JSON.
 
 ---
 
@@ -84,7 +83,7 @@ For multiple years, `_meta.province` and `_meta.subject` must both be non-empty 
 
 Demo data runs separately. Use “返回已上传数据” to restore uploaded data, or upload a valid file to return to it. Enter your score/rank again when returning. Clearing data removes both the demo and the saved upload session. Values outside the uploaded rank table's coverage are rejected instead of being clamped to its last row.
 
-No coding needed: click "**Download JSON template/sample**" in Mode 3 and fill in a few rows by hand. Or use `scripts/build_admission_json.py` (a generic template — adjust the column mapping to your Excel headers) to batch-convert. Multiple year files can be uploaded at once.
+No coding needed: click "**Download JSON template/sample**" in Mode 3 and fill in a few rows by hand. Or install `openpyxl` and use the [conversion script](scripts/build_admission_json.py) after adapting its column mapping to your Excel headers. Multiple year files can be uploaded at once.
 
 ---
 
@@ -92,7 +91,7 @@ No coding needed: click "**Download JSON template/sample**" in Mode 3 and fill i
 
 ![AI Advisor](docs/screenshot-04-advisor.png)
 
-Use the "**Provider quick-pick**" on the left (auto-fills base URL and model), enter your API Key, and click "Save & Connect". The advisor sends an opening message automatically. The default sample is OpenAI (ChatGPT), but you can switch to a major Chinese provider with one click, or enter any self-hosted/proxy endpoint.
+Choose a provider preset or enter an OpenAI-compatible API base URL. The endpoint must allow cross-origin browser requests and use HTTPS unless it is on loopback. Verify the endpoint before entering a key. When you have a key, clicking “保存配置并连接” (save and connect) with no conversation can send an opening request. So can page initialization with a saved key or clearing the conversation while a key is set. These requests may incur charges.
 
 | Provider | API Base URL | Recommended Model |
 |----------|-------------|-------------------|
@@ -110,8 +109,8 @@ Use the "**Provider quick-pick**" on the left (auto-fills base URL and model), e
 
 > Provider base URLs/model names may change over time — refer to each provider's official docs.
 
-- The system prompt is fixed by expert Gaokao advisors — you cannot modify it, ensuring consistent quality
-- Your API key is stored only in your browser's localStorage; it is never sent to any server other than your chosen AI provider
+- The browser sends your API key in the `Authorization` header to the configured endpoint. The body contains the built-in system prompt and, when you chat, the conversation. Mode 3 files, scores, and ranks are not automatically added to these requests. Do not paste personal student information into the chat.
+- The app saves the key, endpoint, and model in browser `localStorage` when available, or keeps them in page memory otherwise. The key mask does not encrypt the saved data. Chat history stays in page memory, but sent messages reach the configured endpoint. Clearing the chat does not remove a saved key. To remove the saved configuration, clear the site's browser data and reopen the page.
 
 ---
 
@@ -173,4 +172,4 @@ Tests use synthetic fixtures and mocked browser storage. Layout and full browser
 
 ## License
 
-MIT — free to use, PRs and issues welcome.
+[MIT](LICENSE) — free to use, PRs and issues welcome.
